@@ -4,7 +4,7 @@
 
 // --- campaign -----------------------------------------------------------------
 
-const CAMPAIGN = { cardH: 170, top: 212, gx: 12, gy: 12 };
+const CAMPAIGN = { cardH: 170, top: 228, gx: 12, gy: 12 };
 
 function campaignRows() { return Math.ceil(MISSIONS.length / 2); }
 function camMax() {
@@ -108,7 +108,7 @@ function drawCampaign(ctx) {
   }
   drawLabel(ctx, 'GAUNTLET: ' + (Game.save.arenaRating || 0) + ' [' +
     arenaRankName() + ']  -  ' + (Game.save.arenaWins || 0) + ' arena wins',
-    270, 200, 12, CONFIG.COLORS.purple, 'center', 800);
+    270, 212, 12, CONFIG.COLORS.purple, 'center', 800);
 
   MISSIONS.forEach(function (m, i) {
     const r0 = campaignCardRect(i);
@@ -307,22 +307,30 @@ function drawPrebattle(ctx) {
     ctx.strokeStyle = CONFIG.RARITY_COLORS[t.rarity];
     ctx.stroke();
     const tx = r.x + 92;
-    drawLabel(ctx, t.name, tx, r.y + 26, 14, CONFIG.COLORS.text);
-    drawLabel(ctx, t.rarity.toUpperCase() + '  LVL ' + rec.level, tx, r.y + 46, 11,
+    // name auto-fits: long names (VOIDSTRIKE LANCE) step down a size so they
+    // never collide with the slot badge
+    let nameSize = 12;
+    ctx.font = '700 ' + nameSize + 'px Cinzel, Arial, sans-serif';
+    if (ctx.measureText(t.name).width > r.w - 104) nameSize = 10;
+    drawLabel(ctx, t.name, tx, r.y + 24, nameSize, CONFIG.COLORS.text, 'left', 800);
+    drawLabel(ctx, t.rarity.toUpperCase() + '  LVL ' + rec.level, tx, r.y + 43, 10,
       CONFIG.RARITY_COLORS[t.rarity]);
     const pst = unitStats(id, rec.level);
-    drawLabel(ctx, 'HP ' + pst.hp + '  ATK ' + pst.atk + '  MOV ' + t.move +
-      '  RNG ' + t.range, tx, r.y + 68, 11, CONFIG.COLORS.textDim);
-    drawLabel(ctx, t.ability ? t.ability.name : '-', tx, r.y + 90, 11, CONFIG.COLORS.cyan);
+    // stats split across two lines - one line overflowed the card edge
+    drawLabel(ctx, 'HP ' + pst.hp + '   ATK ' + pst.atk, tx, r.y + 62, 10,
+      CONFIG.COLORS.textDim);
+    drawLabel(ctx, 'MOV ' + t.move + '   RNG ' + t.range, tx, r.y + 78, 10,
+      CONFIG.COLORS.textDim);
+    drawLabel(ctx, t.ability ? t.ability.name : '-', tx, r.y + 100, 10, CONFIG.COLORS.cyan);
     if (sel) {
       ctx.beginPath();
-      ctx.arc(r.x + r.w - 20, r.y + 20, 14, 0, Math.PI * 2);
+      ctx.arc(r.x + r.w - 18, r.y + r.h - 18, 13, 0, Math.PI * 2);
       ctx.fillStyle = CONFIG.COLORS.greenDark;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = CONFIG.COLORS.gold;
       ctx.stroke();
-      drawLabel(ctx, String(slot + 1), r.x + r.w - 20, r.y + 20, 14, '#eaffea',
+      drawLabel(ctx, String(slot + 1), r.x + r.w - 18, r.y + r.h - 18, 13, '#eaffea',
         'center', 800);
     }
   });
@@ -438,32 +446,42 @@ function drawRoster(ctx) {
     ctx.strokeStyle = CONFIG.RARITY_COLORS[t.rarity];
     ctx.stroke();
     ctx.save();
-    ctx.translate(r.x + 200, r.y + 26);
-    ctx.rotate(0.5);
-    ctx.globalAlpha = k * 0.85;
-    roundRectPath(ctx, -44, -11, 88, 22, 4);
+    // rarity ribbon anchored over the portrait's top-right corner - the
+    // 240px cards leave no clear space beside the text column
+    ctx.translate(r.x + 64, r.y + 14);
+    ctx.rotate(0.45);
+    ctx.globalAlpha = k * 0.9;
+    roundRectPath(ctx, -48, -10, 96, 20, 4);
     ctx.fillStyle = CONFIG.RARITY_COLORS[t.rarity];
     ctx.fill();
-    drawLabel(ctx, t.rarity.toUpperCase(), 0, 0, 11, '#08101f', 'center', 800);
+    drawLabel(ctx, t.rarity.toUpperCase(), 0, 0, 9, '#08101f', 'center', 800);
     ctx.restore();
-    drawCircleButton(ctx, r.x + 26, r.y + ph + 4, 20, { label: String(rec.level), size: 15 });
+    // level badge sits on the portrait's bottom-left corner so it never
+    // covers the LV UP button below
+    drawCircleButton(ctx, r.x + 20, r.y + 112, 17, { label: String(rec.level), size: 13 });
     const tx = r.x + 104;
-    drawLabel(ctx, t.name, tx, r.y + 32, 14, CONFIG.COLORS.text);
-    if (t.title) drawLabel(ctx, t.title, tx, r.y + 52, 11, CONFIG.COLORS.textDim, 'left');
+    // name auto-fits the narrow text column
+    let rNameSize = 12;
+    ctx.font = '700 ' + rNameSize + 'px Cinzel, Arial, sans-serif';
+    if (ctx.measureText(t.name).width > 118) rNameSize = 10;
+    drawLabel(ctx, t.name, tx, r.y + 32, rNameSize, CONFIG.COLORS.text, 'left', 800);
+    if (t.title) drawLabel(ctx, t.title, tx, r.y + 50, 10, CONFIG.COLORS.textDim, 'left');
     const xpBase = 60 * rec.level;
     const frac = Math.min(1, rec.xp / xpBase);
-    drawHPBar(ctx, tx, r.y + 62, 116, 9, frac, CONFIG.COLORS.cyan);
-    drawLabel(ctx, rec.xp + ' / ' + xpBase + ' XP', tx + 58, r.y + 82, 11,
+    drawHPBar(ctx, tx, r.y + 58, 112, 9, frac, CONFIG.COLORS.cyan);
+    drawLabel(ctx, rec.xp + ' / ' + xpBase + ' XP', tx + 56, r.y + 78, 10,
       CONFIG.COLORS.textDim, 'center');
     const st = unitStats(id, rec.level);
-    drawLabel(ctx, 'ATK ' + st.atk, tx, r.y + 104, 11, CONFIG.COLORS.textDim);
-    drawLabel(ctx, 'MOV ' + t.move + '  RNG ' + t.range, tx + 76, r.y + 104, 11,
+    drawLabel(ctx, 'ATK ' + st.atk + '   MOV ' + t.move, tx, r.y + 96, 10,
       CONFIG.COLORS.textDim);
-    // promotion rank stars + shard count
+    drawLabel(ctx, 'RNG ' + t.range + '   ARM ' + t.armor, tx, r.y + 110, 10,
+      CONFIG.COLORS.textDim);
+    // promotion rank stars + shard count (shards right-aligned so the
+    // pair fits the card edge)
     const rk = rankOf(id);
-    drawStars(ctx, tx, r.y + 122, rk);
-    drawLabel(ctx, (Game.save.shards[id] || 0) + ' shards', tx + 74, r.y + 122, 11,
-      CONFIG.COLORS.cyan);
+    drawStars(ctx, tx, r.y + 126, rk);
+    drawLabel(ctx, (Game.save.shards[id] || 0) + ' shards', r.x + 224, r.y + 126, 9,
+      CONFIG.COLORS.cyan, 'right');
     // LEVEL UP (skulls) + PROMOTE (shards)
     const canUp = Game.save.skulls >= CONFIG.UPGRADE_COST;
     const canPromo = (Game.save.shards[id] || 0) >= PROMO_SHARDS && rk < MAX_STARS;
@@ -474,7 +492,7 @@ function drawRoster(ctx) {
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = canUp ? '#57d364' : '#3a4c60';
     ctx.stroke();
-    drawLabel(ctx, 'LV UP -' + CONFIG.UPGRADE_COST, r.x + 62, r.y + ph + 46, 11,
+    drawLabel(ctx, 'LV UP -' + CONFIG.UPGRADE_COST, r.x + 62, r.y + ph + 46, 10,
       canUp ? '#eaffea' : '#7a8899', 'center', 800);
     ctx.globalAlpha = k * (canPromo ? 1 : 0.5);
     roundRectPath(ctx, r.x + 125, r.y + ph + 26, 105, 40, 6);
@@ -534,15 +552,13 @@ function rosterPointer(x, y) {
 const HELP_LINES = [
   ['CONTROLS', true],
   ['Tap a mission card, then muster 3 warriors and pick a difficulty.'],
-  [''],
   ['In battle:'],
-  ['Tap your unit to select it. Blue hexes = move.'],
+  ['Tap your unit to select. Blue hexes = move.'],
   ['Red hexes = attack. Tap the unit again to undo a move'],
   ['that has not attacked, or to hold position.'],
   ['USE button fires the unit ability (see cooldown ring).'],
   ['THREAT (top left) shows every tile enemies can reach.'],
   ['END TURN passes to the enemy.'],
-  [''],
   ['TACTICS', true],
   ['Grass and ruins give COVER armour; rock and water block LOS.'],
   ['Ranged units cannot shoot past blockers.'],
@@ -552,13 +568,11 @@ const HELP_LINES = [
   ['Overwatch units (Dread, Storm) shoot enemies that move'],
   ['into their range during the enemy turn.'],
   ['M toggles all audio.'],
-  [''],
   ['OBJECTIVES', true],
   ['SLAY ALL - defeat every enemy.'],
   ['HOLD N TURNS - survive N rounds.'],
   ['CONTROL NODES - park warriors on the purple nodes.'],
   ['ASSASSINATE - kill the boss, adds may live.'],
-  [''],
   ['PROGRESSION', true],
   ['Clearing a battle unlocks the next one.'],
   ['Each mission replays at RECRUIT / VETERAN / CRUSADE'],
@@ -572,14 +586,19 @@ function drawHelp(ctx) {
   drawPanel(ctx, 24, 40, 492, 800, { gold: true });
   drawRibbon(ctx, 130, 20, 280, 44, 'HOW TO PLAY', 22);
   drawDivider(ctx, 270, 84, 360);
-  let y = 104;
+  // content sits between the panel's top and bottom ornaments; headers
+  // get a little extra breathing room
+  let y = 176;
+  let first = true;
   for (const line of HELP_LINES) {
     if (line[1]) {
-      drawLabel(ctx, line[0], 54, y, 18, CONFIG.COLORS.gold, 'left', 800);
-      y += 26;
+      if (!first) y += 6;
+      first = false;
+      drawLabel(ctx, line[0], 54, y, 14, CONFIG.COLORS.gold, 'left', 800);
+      y += 18;
     } else {
-      drawLabel(ctx, line[0], 54, y, 14, CONFIG.COLORS.text, 'left');
-      y += 21;
+      drawLabel(ctx, line[0], 54, y, 11, CONFIG.COLORS.text, 'left');
+      y += 14.5;
     }
   }
   drawButton(ctx, 150, 862, 240, 50, 'BACK', 18);

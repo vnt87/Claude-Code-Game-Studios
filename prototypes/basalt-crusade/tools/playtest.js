@@ -147,6 +147,16 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const settings = await page.evaluate(() => Game.save.settings);
   console.log('settings:', JSON.stringify(settings));
 
+  // HELP + ROSTER screens (previously never captured by this playtest)
+  await click(140, 908);                // BACK from settings
+  await sleep(700);
+  await page.evaluate(() => Game.goto('help'));
+  await sleep(900);
+  await shot('t13-help.png');
+  await page.evaluate(() => Game.goto('roster'));
+  await sleep(900);
+  await shot('t14-roster.png');
+
   console.log(errors.length ? 'ERRORS:\n' + errors.join('\n') : 'no console errors');
   await browser.close();
 })().catch(e => { console.error('PLAYTEST FAILED', e); process.exit(1); });

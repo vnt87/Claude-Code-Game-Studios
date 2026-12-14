@@ -7,7 +7,7 @@ let B = null;
 
 const BTN_END = { x: 468, y: 878, r: 44 };
 const BTN_BACK = { x: 72, y: 878, r: 38 };
-const BTN_THREAT = { x: 64, y: 84, r: 24 };
+const BTN_THREAT = { x: 64, y: 84, r: 26 };
 const ABIL = { x: 462, y: 739, r: 34 };
 
 const BIOME_BG = {
@@ -364,6 +364,10 @@ function finishBattle(win) {
         res.levelUps.push(UNIT_TYPES[u.type].name);
       }
     }
+    // a squad-wide level-up listed every unit; dedupe for the victory panel
+    res.levelUps = res.levelUps.filter(function (n, i, a) {
+      return a.indexOf(n) === i;
+    });
     SFX.win();
   } else {
     res.skulls = 25;
@@ -684,7 +688,7 @@ function updateBattle(dt) {
 
 function battlePointer(x, y) {
   if (B.result) {
-    if (B.resultT > 0.5 && inRect(x, y, 170, 610, 200, 54)) continueFromBattle();
+    if (B.resultT > 0.5 && inRect(x, y, 170, 634, 200, 54)) continueFromBattle();
     return;
   }
   if (inCircle(x, y, BTN_END.x, BTN_END.y, BTN_END.r)) { endPlayerTurn(); return; }
@@ -1006,7 +1010,17 @@ function drawBattleHUD(ctx) {
   drawLabel(ctx, 'TURN', 470, 70, 12, CONFIG.COLORS.textDim, 'center');
   // threat overlay toggle
   drawCircleButton(ctx, BTN_THREAT.x, BTN_THREAT.y, BTN_THREAT.r,
-    { label: B.threat ? 'THREAT ON' : 'THREAT', size: B.threat ? 8 : 9 });
+    { label: 'THREAT', size: 7 });
+  if (B.threat) {
+    // green dot marks the active state instead of overflowing text
+    ctx.beginPath();
+    ctx.arc(BTN_THREAT.x + 16, BTN_THREAT.y - 16, 6, 0, Math.PI * 2);
+    ctx.fillStyle = CONFIG.COLORS.green;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.stroke();
+  }
   // boss banner with a framed health bar (mockup style)
   const boss = B.units.find(u => u.alive && u.side === 'enemy' &&
     UNIT_TYPES[u.type].boss);
@@ -1041,12 +1055,13 @@ function drawBattleHUD(ctx) {
 }
 
 function drawBattlePanel(ctx) {
-  drawPanel(ctx, 16, 660, 508, 158, { gold: true });
+  // taller than before: the hint line used to sit on the bottom ornament
+  drawPanel(ctx, 16, 658, 508, 172, { gold: true });
   const u = B.sel;
   if (u) {
     const t = UNIT_TYPES[u.type];
     // portrait medallion
-    const mx = 76, my = 739, mr = 40;
+    const mx = 76, my = 741, mr = 40;
     ctx.beginPath();
     ctx.arc(mx, my, mr + 4, 0, Math.PI * 2);
     const ring = ctx.createRadialGradient(mx - 10, my - 12, 4, mx, my, mr + 4);
@@ -1071,16 +1086,19 @@ function drawBattlePanel(ctx) {
       drawChibiFallback(ctx, mx, my + mr - 6, { type: u.type, side: 'player' });
     }
     ctx.restore();
-    // name + rank line
+    // name + rank line, hint right-aligned on the same row
     const tx = 136;
-    drawLabel(ctx, t.name, tx, 682, 20, CONFIG.COLORS.text);
+    drawLabel(ctx, t.name, tx, 684, 20, CONFIG.COLORS.text);
     drawLabel(ctx, t.rarity.toUpperCase() + '  LVL ' + u.level +
-      '  ARM ' + (u.armor + coverArmor(u)), tx, 704, 12,
+      '  ARM ' + (u.armor + coverArmor(u)), tx, 706, 12,
       CONFIG.RARITY_COLORS[t.rarity]);
+    drawLabel(ctx, u.acted ? 'UNIT DONE' :
+      (u.moved && !u.attacked ? 'TAP UNIT = UNDO MOVE' : 'BLUE = MOVE, RED = ATTACK'),
+      420, 706, 10, CONFIG.COLORS.gold, 'right', 800);
     // HP bar with the numbers inside it
-    drawHPBar(ctx, tx, 714, 240, 16, u.hp / u.maxHp, CONFIG.COLORS.hpPlayer,
+    drawHPBar(ctx, tx, 716, 240, 16, u.hp / u.maxHp, CONFIG.COLORS.hpPlayer,
       u.hpShow);
-    drawLabel(ctx, u.hp + ' / ' + u.maxHp, tx + 120, 722, 12, '#eaffea', 'center', 800);
+    drawLabel(ctx, u.hp + ' / ' + u.maxHp, tx + 120, 724, 12, '#eaffea', 'center', 800);
     // stat icon row
     const stats = [
       ['sword', u.atk], ['shield', u.armor + coverArmor(u)],
@@ -1088,10 +1106,11 @@ function drawBattlePanel(ctx) {
     ];
     stats.forEach(function (st, i) {
       const sx = tx + 10 + i * 62;
-      drawIcon(ctx, st[0], sx, 756, 16, CONFIG.COLORS.gold);
-      drawLabel(ctx, String(st[1]), sx + 16, 756, 15, CONFIG.COLORS.text, 'left', 800);
+      drawIcon(ctx, st[0], sx, 752, 16, CONFIG.COLORS.gold);
+      drawLabel(ctx, String(st[1]), sx + 16, 752, 15, CONFIG.COLORS.text, 'left', 800);
     });
-    // damage preview / ability description
+    // damage preview / ability description (left of the ability disc,
+    // clear of the portrait medallion)
     const inR = enemiesInRange(u).filter(e => u.range === 1 || losClear(u, e));
     if (inR.length && !u.attacked) {
       inR.sort(function (a, b) {
@@ -1102,14 +1121,11 @@ function drawBattlePanel(ctx) {
       const lo = Math.max(1, Math.round(u.atk * atkMult(u) * 0.9 - arm));
       const hi = Math.max(1, Math.round(u.atk * atkMult(u) * 1.1 * 1.5 - arm));
       drawLabel(ctx, 'PREDICTED vs ' + UNIT_TYPES[e0.type].name + ': ' + lo + '-' + hi,
-        36, 776, 12, CONFIG.COLORS.cyan);
+        136, 780, 12, CONFIG.COLORS.cyan);
     } else if (t.ability) {
-      drawLabel(ctx, t.ability.name + ': ' + t.ability.desc, 36, 776, 12, CONFIG.COLORS.cyan);
+      drawLabel(ctx, t.ability.name + ': ' + t.ability.desc, 136, 780, 12,
+        CONFIG.COLORS.cyan);
     }
-    drawLabel(ctx, u.acted ? 'UNIT DONE' :
-      (u.moved && !u.attacked ? 'TAP UNIT TO UNDO MOVE, RED = ATTACK' :
-        'BLUE = MOVE, RED = ATTACK'),
-      36, 796, 11, CONFIG.COLORS.gold, 'left', 800);
     // ability button with a bolt badge
     if (t.ability) {
       const ready = u.cooldown === 0;
@@ -1124,17 +1140,19 @@ function drawBattlePanel(ctx) {
       drawCircleButton(ctx, ABIL.x, ABIL.y, ABIL.r, ready ?
         { disc: 'ui_ability' } :
         { disc: 'ui_ability', cooldown: { left: u.cooldown, frac: u.cooldown / t.ability.cd } });
-      drawLabel(ctx, t.ability.name, ABIL.x, ABIL.y - ABIL.r - 12, 11,
-        ready ? CONFIG.COLORS.cyan : CONFIG.COLORS.textDim, 'center');
+      // short ability name inside the disc - the label outside collided
+      // with the panel's corner ornament
+      drawLabel(ctx, t.ability.name.split(' ')[0], ABIL.x, ABIL.y + 15, 8,
+        ready ? '#eaffea' : CONFIG.COLORS.textDim, 'center', 800);
     }
   } else {
-    drawLabel(ctx, B.phase === 'player' ? 'YOUR TURN' : 'ENEMY TURN...', 270, 700, 26,
+    drawLabel(ctx, B.phase === 'player' ? 'YOUR TURN' : 'ENEMY TURN...', 270, 702, 26,
       B.phase === 'player' ? CONFIG.COLORS.gold : CONFIG.COLORS.red, 'center', 800);
     drawLabel(ctx, B.phase === 'player' ?
       'Tap one of your warriors to give orders.' : 'The enemy is advancing...',
-      270, 736, 16, CONFIG.COLORS.text, 'center');
+      270, 738, 16, CONFIG.COLORS.text, 'center');
     const ready = readyUnits('player').length;
-    drawLabel(ctx, ready + ' of ' + B.squad.length + ' warriors ready', 270, 766, 14,
+    drawLabel(ctx, ready + ' of ' + B.squad.length + ' warriors ready', 270, 768, 14,
       CONFIG.COLORS.textDim, 'center');
   }
   // bottom buttons
@@ -1179,8 +1197,8 @@ function drawResult(ctx) {
   ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
   const k = Math.min(1, B.resultT / 0.4);
   ctx.globalAlpha = k;
-  const py = 200;
-  drawPanel(ctx, 60, py, 420, 480, { gold: true });
+  const py = 190;
+  drawPanel(ctx, 60, py, 420, 512, { gold: true });
   // emblem pops in with a back-ease
   const emb = Assets.imgs['emblem_skull'];
   const pop = easeOutBack(B.resultT / 0.45);
@@ -1198,24 +1216,24 @@ function drawResult(ctx) {
     d.win ? '#ffd75e' : '#ff6b5e', 'center', 800);
   drawLabel(ctx, B.mission.name + '  [' + B.tier.label + ']', 270, py + 246, 18,
     CONFIG.COLORS.text, 'center');
-  let ly = py + 284;
+  let ly = py + 278;
   const ck = easeOutCubic((B.resultT - 0.35) / 0.8);   // reward count-up
   if (d.rating != null) {
     drawLabel(ctx, 'ARENA RATING   ' + (d.rating > 0 ? '+' : '') + d.rating +
       '  (' + (Game.save.arenaRating || 0) + ' ' + arenaRankName() + ')',
-      270, ly, 16, CONFIG.COLORS.purple, 'center', 800);
-    ly += 34;
+      270, ly, 15, CONFIG.COLORS.purple, 'center', 800);
+    ly += 30;
   }
   if (d.win) {
-    drawLabel(ctx, 'SKULLS   +' + Math.round(d.skulls * ck), 270, ly, 20, '#ffd75e', 'center'); ly += 32;
-    drawLabel(ctx, 'CRYSTALS   +' + Math.round(d.crystals * ck), 270, ly, 20, '#7fd4ff', 'center'); ly += 32;
-    drawLabel(ctx, 'SQUAD XP   +' + Math.round(d.xp * ck) + ' each', 270, ly, 20, '#9fe8a0', 'center'); ly += 32;
+    drawLabel(ctx, 'SKULLS   +' + Math.round(d.skulls * ck), 270, ly, 19, '#ffd75e', 'center'); ly += 29;
+    drawLabel(ctx, 'CRYSTALS   +' + Math.round(d.crystals * ck), 270, ly, 19, '#7fd4ff', 'center'); ly += 29;
+    drawLabel(ctx, 'SQUAD XP   +' + Math.round(d.xp * ck) + ' each', 270, ly, 19, '#9fe8a0', 'center'); ly += 29;
     if (d.unlock) {
-      drawLabel(ctx, 'NEW UNIT: ' + d.unlock, 270, ly, 18, '#ffd75e', 'center', 800); ly += 30;
+      drawLabel(ctx, 'NEW UNIT: ' + d.unlock, 270, ly, 17, '#ffd75e', 'center', 800); ly += 27;
     }
     if (d.levelUps.length) {
-      drawLabel(ctx, 'LEVEL UP!', 270, ly, 22, '#ffd75e', 'center', 800); ly += 28;
-      drawLabel(ctx, d.levelUps.join(', '), 270, ly, 14, CONFIG.COLORS.text, 'center');
+      drawLabel(ctx, 'LEVEL UP!', 270, ly, 20, '#ffd75e', 'center', 800); ly += 25;
+      drawLabel(ctx, d.levelUps.join(', '), 270, ly, 13, CONFIG.COLORS.text, 'center');
     }
   } else {
     drawLabel(ctx, 'SKULLS   +' + d.skulls + ' consolation', 270, ly, 18, '#ffd75e', 'center');
@@ -1223,6 +1241,6 @@ function drawResult(ctx) {
     drawLabel(ctx, 'Level your squad in the CHARACTERS screen', 270, ly, 14,
       CONFIG.COLORS.textDim, 'center');
   }
-  drawButton(ctx, 170, py + 410, 200, 54, 'CONTINUE');
+  drawButton(ctx, 170, py + 444, 200, 54, 'CONTINUE');
   ctx.globalAlpha = 1;
 }
