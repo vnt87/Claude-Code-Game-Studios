@@ -1,0 +1,1 @@
+List the tool names exposed by the elevenlabs MCP server, one per line, each with a one-line description. Do not call any generation tool yet.
