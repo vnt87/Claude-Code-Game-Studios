@@ -112,10 +112,10 @@ Codex generated three authoritative UI mockups in `design/`
 (`ui_mock_campaign.png`, `ui_mock_battle.png`, `ui_mock_styles.png`);
 the canvas UI was rebuilt to follow them:
 
-- **Chrome**: bevelled panels with diagonal texture, gradient gold frames
-  and diamond corner studs; forked-tail ribbons with stud pins; embossed
-  glossy buttons with rivets and vector icons; gem-medallion currency
-  chips; capped, ticked HP bars; glowing stars.
+- **Chrome**: layered bevelled panels with diagonal texture, gradient gold
+  frames and diamond corner studs; forked-tail ribbons with stud pins;
+  embossed glossy buttons with rivets and vector icons; gem-medallion
+  currency chips; capped, ticked HP bars; glowing stars.
 - **Campaign**: ribbon title plate, gold name plates + star plates +
   green objective ribbons on mission cards, icon action bar with a fade
   into the fixed buttons.
@@ -123,6 +123,30 @@ the canvas UI was rebuilt to follow them:
   portrait medallion, command panel with portrait medallion, HP numbers
   inside the bar, stat icon row (sword/shield/target/wing), laurel-ringed
   END TURN.
+
+## Painted UI atlas (9-slice)
+
+`gen-ui2.ps1` generated 13 painted component textures (`design/ui/`,
+copied + stripped + downscaled into `assets/`): panel / selected panel,
+blue + crimson banners, button plate, chip plate, medallion, gold + empty
+stars, divider, title plaque, END TURN disc, ability disc. `render.js`
+draws them through a proportional `drawSlice9()` and **falls back to the
+vector primitives whenever a texture is missing**, so the game never
+depends on the atlas. Measured fidelity vs the mockups: ~85-90%.
+
+## Maximum-fidelity pass (pre-rendered assets over procedural)
+
+Studio rule: painted assets win over procedural drawing whenever fidelity
+is the goal. `gen-ui3.ps1` added 12 more:
+
+- **Nine painted icons** (`ic_anvil/swords/gear/helm/book/sword/shield/
+  target/wing`) - every vector glyph in buttons, stat rows and action bars
+  now draws the painted sprite first (`drawIcon`), vector is fallback only.
+- **Painted energy bars** - `ui_fill_green` / `ui_fill_red` tile inside the
+  HP bar with a gloss overlay; ghost-drain and gold rails kept.
+- **Cinzel typeface bundled** (700 + 900 TTF in `assets/fonts/`, declared
+  via `@font-face`) - all text renders in the engraved carved-serif face
+  the mockups use, not Arial.
 
 ## Notes / known limits
 

@@ -296,7 +296,7 @@ function drawBackdrop(ctx, bgKey) {
 }
 
 function drawLabel(ctx, text, x, y, size, color, align = 'left', weight = 700) {
-  ctx.font = weight + ' ' + size + 'px "Arial Narrow", Arial, sans-serif';
+  ctx.font = weight + ' ' + size + 'px Cinzel, "Arial Narrow", Arial, sans-serif';
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -308,6 +308,14 @@ function drawLabel(ctx, text, x, y, size, color, align = 'left', weight = 700) {
 // Small vector glyphs for buttons and stat rows (kind: anvil, swords, gear,
 // helm, book, bolt, skull, sword, shield, target, wing).
 function drawIcon(ctx, kind, x, y, s, color) {
+  // painted icon sprite when the atlas is loaded
+  const img = Assets.imgs['ic_' + kind];
+  if (img) {
+    const sc = (s * 1.6) / Math.max(img.width, img.height);
+    ctx.drawImage(img, x - img.width * sc / 2, y - img.height * sc / 2,
+      img.width * sc, img.height * sc);
+    return;
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.fillStyle = color;
@@ -769,7 +777,10 @@ function drawZoneOverlay(ctx, c, r, color) {
 }
 
 function drawHPBar(ctx, x, y, w, h, frac, color, ghost) {
-  // recessed track with end caps
+  // painted energy fill from the ui atlas, framed by a dark track + gold rails
+  const fill = Assets.imgs[color === CONFIG.COLORS.hpEnemy ? 'ui_fill_red' : 'ui_fill_green'];
+  const f = Math.max(0, Math.min(1, frac));
+  // track
   roundRectPath(ctx, x - 3, y - 2, w + 6, h + 4, 4);
   ctx.fillStyle = 'rgba(30,24,8,0.9)';
   ctx.fill();
@@ -777,21 +788,34 @@ function drawHPBar(ctx, x, y, w, h, frac, color, ghost) {
   ctx.fillStyle = 'rgba(10,14,22,0.9)';
   ctx.fill();
   // ghost trail: the recently lost HP draining away in red
-  if (ghost != null && ghost > frac + 0.005) {
+  if (ghost != null && ghost > f + 0.005) {
     roundRectPath(ctx, x + 1.5, y + 1.5,
       (w - 3) * Math.min(1, ghost), h - 3, 2);
     ctx.fillStyle = 'rgba(255,107,94,0.55)';
     ctx.fill();
   }
-  if (frac > 0) {
-    roundRectPath(ctx, x + 1.5, y + 1.5, (w - 3) * Math.max(0.02, frac), h - 3, 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-    // glossy top highlight
-    roundRectPath(ctx, x + 1.5, y + 1.5, (w - 3) * Math.max(0.02, frac),
-      (h - 3) * 0.45, 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fill();
+  if (f > 0) {
+    const fw = Math.max(2, (w - 3) * f);
+    ctx.save();
+    roundRectPath(ctx, x + 1.5, y + 1.5, fw, h - 3, 2);
+    ctx.clip();
+    if (fill) {
+      // tile the painted energy texture, then overlay the gloss
+      const scale = (h - 3) / fill.height;
+      const tw = fill.width * scale;
+      for (let tx = x + 1.5; tx < x + 1.5 + fw; tx += tw) {
+        ctx.drawImage(fill, tx, y + 1.5, tw, h - 3);
+      }
+      const gl = ctx.createLinearGradient(0, y, 0, y + h * 0.5);
+      gl.addColorStop(0, 'rgba(255,255,255,0.28)');
+      gl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(x + 1.5, y + 1.5, fw, (h - 3) * 0.45);
+    } else {
+      ctx.fillStyle = color;
+      ctx.fillRect(x + 1.5, y + 1.5, fw, h - 3);
+    }
+    ctx.restore();
   }
   // quarter-segment ticks
   if (w >= 40) {

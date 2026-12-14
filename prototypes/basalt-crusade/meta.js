@@ -89,7 +89,7 @@ function equipGear(invIndex, typeId) {
 // --- text wrapping -------------------------------------------------------------------
 
 function drawWrapped(ctx, text, x, y, maxW, lh, size, color, weight) {
-  ctx.font = (weight || 600) + ' ' + size + 'px Verdana, Geneva, sans-serif';
+  ctx.font = (weight || 600) + ' ' + size + 'px Cinzel, "Arial Narrow", Arial, sans-serif';
   const words = text.split(' ');
   let line = '';
   const lines = [];
