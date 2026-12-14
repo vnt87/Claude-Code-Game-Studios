@@ -1102,14 +1102,14 @@ function drawBattlePanel(ctx) {
       const lo = Math.max(1, Math.round(u.atk * atkMult(u) * 0.9 - arm));
       const hi = Math.max(1, Math.round(u.atk * atkMult(u) * 1.1 * 1.5 - arm));
       drawLabel(ctx, 'PREDICTED vs ' + UNIT_TYPES[e0.type].name + ': ' + lo + '-' + hi,
-        36, 784, 13, CONFIG.COLORS.cyan);
+        36, 776, 12, CONFIG.COLORS.cyan);
     } else if (t.ability) {
-      drawLabel(ctx, t.ability.name + ': ' + t.ability.desc, 36, 784, 13, CONFIG.COLORS.cyan);
+      drawLabel(ctx, t.ability.name + ': ' + t.ability.desc, 36, 776, 12, CONFIG.COLORS.cyan);
     }
     drawLabel(ctx, u.acted ? 'UNIT DONE' :
       (u.moved && !u.attacked ? 'TAP UNIT TO UNDO MOVE, RED = ATTACK' :
         'BLUE = MOVE, RED = ATTACK'),
-      36, 806, 12, CONFIG.COLORS.gold, 'left', 800);
+      36, 796, 11, CONFIG.COLORS.gold, 'left', 800);
     // ability button with a bolt badge
     if (t.ability) {
       const ready = u.cooldown === 0;

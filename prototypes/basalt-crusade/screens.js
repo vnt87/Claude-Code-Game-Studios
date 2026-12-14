@@ -148,9 +148,9 @@ function drawCampaign(ctx) {
     ctx.strokeStyle = unlocked ? CONFIG.COLORS.gold : CONFIG.COLORS.goldDark;
     ctx.stroke();
     // gold name plate across the lower card (mockup style)
-    const plateY = r.y + r.h - 78;
-    roundRectPath(ctx, r.x + 8, plateY, r.w - 16, 30, 4);
-    const pg = ctx.createLinearGradient(0, plateY, 0, plateY + 30);
+    const plateY = r.y + r.h - 84;
+    roundRectPath(ctx, r.x + 8, plateY, r.w - 16, 26, 4);
+    const pg = ctx.createLinearGradient(0, plateY, 0, plateY + 26);
     pg.addColorStop(0, CONFIG.COLORS.goldLight);
     pg.addColorStop(0.5, CONFIG.COLORS.gold);
     pg.addColorStop(1, '#a8862f');
@@ -159,10 +159,10 @@ function drawCampaign(ctx) {
     ctx.lineWidth = 2;
     ctx.strokeStyle = '#3a2c08';
     ctx.stroke();
-    drawLabel(ctx, m.name, r.x + r.w / 2, plateY + 15, 15, '#2a1f05', 'center', 800);
-    // star row on a dark plate under the name
-    const starY = plateY + 42;
-    roundRectPath(ctx, r.x + r.w / 2 - 42, starY - 11, 84, 22, 4);
+    drawLabel(ctx, m.name, r.x + r.w / 2, plateY + 13, 14, '#2a1f05', 'center', 800);
+    // star row on a dark plate between name and objective
+    const starY = plateY + 40;
+    roundRectPath(ctx, r.x + r.w / 2 - 42, starY - 10, 84, 20, 4);
     ctx.fillStyle = 'rgba(8,14,26,0.85)';
     ctx.fill();
     drawStars(ctx, r.x + r.w / 2 - 32, starY, stars);
@@ -172,8 +172,8 @@ function drawCampaign(ctx) {
       : obj === 'zone' ? 'NODES'
       : obj === 'assassinate' ? 'BOSS' : 'SLAY ALL';
     const ry = r.y + r.h - 30;
-    roundRectPath(ctx, r.x + r.w / 2 - 66, ry, 132, 22, 4);
-    const og = ctx.createLinearGradient(0, ry, 0, ry + 22);
+    roundRectPath(ctx, r.x + r.w / 2 - 66, ry, 132, 20, 4);
+    const og = ctx.createLinearGradient(0, ry, 0, ry + 20);
     og.addColorStop(0, '#3fae4e');
     og.addColorStop(1, '#1c6e30');
     ctx.fillStyle = og;
@@ -181,8 +181,8 @@ function drawCampaign(ctx) {
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = CONFIG.COLORS.gold;
     ctx.stroke();
-    drawLabel(ctx, objText, r.x + r.w / 2, ry + 11, 11, '#eaffea', 'center', 800);
-    drawLabel(ctx, '+' + m.rewards.skulls, r.x + r.w - 14, ry + 11, 11,
+    drawLabel(ctx, objText, r.x + r.w / 2, ry + 10, 11, '#eaffea', 'center', 800);
+    drawLabel(ctx, '+' + m.rewards.skulls, r.x + r.w - 14, ry + 10, 11,
       CONFIG.COLORS.goldLight, 'right', 800);
     if (!unlocked) {
       drawLabel(ctx, 'LOCKED', r.x + r.w / 2, r.y + r.h / 2 - 20, 15,
